@@ -78,7 +78,7 @@ function shadow(x,y,rx,ry,a){var p=P(x,y,0);g.fillStyle="rgba(60,30,10,"+(a||.18
 var QD=1;function resize(){W=innerWidth;H=innerHeight;var MOB=matchMedia("(pointer:coarse)").matches||Math.min(W,H)<600;var d=Math.min(MOB?1.25:(EMBED?1.5:2),window.devicePixelRatio||1)*QD;var bud=MOB?.9e6:(EMBED?1.4e6:2.2e6);if(W*H*d*d>bud)d=Math.sqrt(bud/(W*H));DPR=Math.max(.75,d);cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0);fit();}
 var ZM=0,PX=0,PY=0,baseS=1;
 function fit(){
- var minx=(-2-15)*TW/2,maxx=(14+2)*TW/2,miny=(-2-2)*TH/2-1.4*ZH,maxy=(14+15)*TH/2;
+ var m=EMBED?.6:2,minx=(-m-RY-.4)*TW/2,maxx=(RX+m)*TW/2,miny=(-m-2)*TH/2-1.4*ZH,maxy=(RX+RY+m)*TH/2+.3*ZH;
  baseS=EMBED?Math.min((W-8)/(maxx-minx),(H-8)/(maxy-miny)):Math.min((W-20)/(maxx-minx),(H-150)/(maxy-miny));
  ZM=EMBED?1:(W<H?Math.max(1,(W-6)/((RX+RY)*TW/2*baseS)):1);PX=0;PY=0;apply();
 }
@@ -91,7 +91,7 @@ function apply(){
 addEventListener("resize",resize);
 
 // ---- world ----
-var RX=13,RY=14;
+var RX=13,RY=15;
 var names=["Budi","Sari","Rina","Andi","Dewi","Joko","Maya","Eko"];
 var deskCols=["#f6a6c1","#c3b1ef","#f6a6c1","#ff9f8a","#c3b1ef","#ff9f8a","#f6a6c1","#c3b1ef"];
 var skins=["#f2c7a0","#e0a878","#c98b5e","#f2c7a0","#8d5a3b","#e0a878","#f2c7a0","#c98b5e"];
@@ -102,7 +102,7 @@ var emps=spots.map(function(s,i){return {i:i,name:names[i],dx:s[0],dy:s[1],col:d
  st:"KERJA",tm:3+Math.random()*8,walk:null,path:null,pos:null,phase:Math.random()*6,sx:0,sy:0,seatOff:0};});
 var SOFA={x:10.2,y:12.55,w:2.2,d:.95};
 var sofaSeats=[[10.6,13.15],[11.3,13.15],[12.0,13.15]];
-var CM={x:12.15,y:10.2},ST={x:12.68,y:12.7,w:.3,d:.55};var LANE=8.2,FRONT=13.85,CX=5.5,CY=12.8;
+var CM={x:12.15,y:10.2},ST={x:12.68,y:12.7,w:.3,d:.55};var LANE=8.2,FRONT=14.1,CX=5.5,CY=12.8;
 var boss={x:8.8,y:9.2,wp:0,carry:true,phase:0};
 var bossPath=[[8.6,9.2],[0.5,9.2],[0.5,5.0],[8.6,5.0],[12.3,5.0],[12.3,9.2]];
 var LABEL={KERJA:"Lagi kerja ngetik di laptop",MINUM:"Istirahat minum kopi",MAKAN:"Istirahat makan",TIDUR:"Ketiduran di meja",SANTAI:"Santai di sofa",JALAN:"Jalan-jalan"};
@@ -169,6 +169,8 @@ function hudCount(w){
 
 // ---- drawing: environment ----
 function drawGround(){
+ // floor slab edge
+ var SD=.18;poly([P(-.35,RY,0),P(RX,RY,0),P(RX,RY,-SD),P(-.35,RY,-SD)],"#b98552");poly([P(RX,-.35,0),P(RX,RY,0),P(RX,RY,-SD),P(RX,-.35,-SD)],"#a06f40");
  // floor
  for(var i=0;i<RX;i++)for(var j=0;j<RY;j++){
   var c=((i+j)&1)?"#f3cfa6":"#ecc196";
@@ -178,6 +180,7 @@ function drawGround(){
  // break-corner rug
  poly([P(9.6,11.4),P(13,11.4),P(13,14),P(9.6,14)],"#9fd3c7");
  poly([P(9.9,11.7),P(12.7,11.7),P(12.7,13.7),P(9.9,13.7)],null,"rgba(255,255,255,.6)");
+ var e1=P(-.35,RY),e2=P(RX,RY),e3=P(RX,-.35),b1=P(-.35,RY,-.18),b2=P(RX,RY,-.18),b3=P(RX,-.35,-.18);g.strokeStyle="#7a4f2a";g.lineWidth=Math.max(1.5,2*S);g.lineJoin="round";g.beginPath();g.moveTo(e1[0],e1[1]);g.lineTo(e2[0],e2[1]);g.lineTo(e3[0],e3[1]);g.moveTo(b1[0],b1[1]);g.lineTo(b2[0],b2[1]);g.lineTo(b3[0],b3[1]);g.moveTo(e1[0],e1[1]);g.lineTo(b1[0],b1[1]);g.moveTo(e2[0],e2[1]);g.lineTo(b2[0],b2[1]);g.moveTo(e3[0],e3[1]);g.lineTo(b3[0],b3[1]);g.stroke();
 }
 function drawWalls(){
  box(-0.35,-0.35,0,RX+.35,.35,1.25,"#4fa3a5"); // back wall along x
