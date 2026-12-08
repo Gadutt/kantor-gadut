@@ -48,7 +48,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-acti
 <script>
 (function(){
 "use strict";
-var EMBED=/[?&]embed=1/.test(location.search);if(EMBED){var st=document.createElement("style");st.textContent=".hud,.panel,.card,#toast{display:none!important}";document.head.appendChild(st);}
+var EMBED=true;if(EMBED){var st=document.createElement("style");st.textContent=".hud,.panel,.card,#toast{display:none!important}";document.head.appendChild(st);}
 var cv=document.getElementById("c"),g=cv.getContext("2d"),off=document.createElement("canvas"),og=off.getContext("2d"),staticSig="";
 var TW=64,TH=32,ZH=46,S=1,OX=0,OY=0,DPR=1,W=0,H=0;
 var speed=1,night=false,money=10350,T=0;
@@ -207,7 +207,7 @@ function torso(px,py,e,h){ // py = bottom of torso
 }
 function walker(x,y,e,phase,carry){
  shadow(x,y,12,6,.2);
- var p=P(x,y,0);g.strokeStyle="rgba(56,189,248,.9)";g.lineWidth=2*S;g.beginPath();g.ellipse(p[0],p[1],14*S,7*S,0,0,7);g.stroke();
+ var p=P(x,y,0);
  var sw=Math.sin(phase)*4*S,bob=Math.abs(Math.sin(phase))*2*S;
  g.fillStyle="#2a2a35";g.fillRect(p[0]-5*S+sw*.3,p[1]-10*S-bob,4*S,10*S);g.fillRect(p[0]+1*S-sw*.3,p[1]-10*S-bob,4*S,10*S);
  torso(p[0],p[1]-9*S-bob,e,15*S);
