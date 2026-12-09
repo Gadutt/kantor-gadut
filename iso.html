@@ -48,7 +48,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-acti
 <script>
 (function(){
 "use strict";
-var EMBED=true;if(EMBED){var st=document.createElement("style");st.textContent=".hud,.panel,.card,#toast{display:none!important}";document.head.appendChild(st);}
+var Q=new URLSearchParams(location.search);var EMBED=Q.get("ui")!=="1";if(EMBED){var st=document.createElement("style");st.textContent=".hud,.panel,.card,#toast{display:none!important}";document.head.appendChild(st);}
 var cv=document.getElementById("c"),g=cv.getContext("2d"),off=document.createElement("canvas"),og=off.getContext("2d"),staticSig="";
 var TW=64,TH=32,ZH=46,S=1,OX=0,OY=0,DPR=1,W=0,H=0;
 var speed=1,night=false,money=10350,T=0;
@@ -105,8 +105,8 @@ var sofaSeats=[[10.6,13.15],[11.3,13.15],[12.0,13.15]];
 var CM={x:12.15,y:10.2},ST={x:12.68,y:12.7,w:.3,d:.55};var LANE=8.2,FRONT=14.1,CX=5.5,CY=12.8;
 var boss={x:8.8,y:9.2,wp:0,carry:true,phase:0};
 var bossPath=[[8.6,9.2],[0.5,9.2],[0.5,5.0],[8.6,5.0],[12.3,5.0],[12.3,9.2]];
-var LABEL={KERJA:"Lagi kerja ngetik di laptop",MINUM:"Istirahat minum kopi",MAKAN:"Istirahat makan",TIDUR:"Ketiduran di meja",SANTAI:"Santai di sofa",JALAN:"Jalan-jalan"};
-var ICON={KERJA:"💻",MINUM:"☕",MAKAN:"🍔",TIDUR:"🌙",SANTAI:"🛋️",JALAN:"🚶"};
+var LABEL={OFF:"Lagi tidak di kantor",KERJA:"Lagi kerja ngetik di laptop",MINUM:"Istirahat minum kopi",MAKAN:"Istirahat makan",TIDUR:"Ketiduran di meja",SANTAI:"Santai di sofa",JALAN:"Jalan-jalan"};
+var ICON={OFF:"",KERJA:"💻",MINUM:"☕",MAKAN:"🍔",TIDUR:"🌙",SANTAI:"🛋️",JALAN:"🚶"};
 
 function pickBreak(){var r=Math.random();if(night)return r<.55?"TIDUR":r<.75?"MINUM":r<.9?"MAKAN":"SANTAI";return r<.3?"MINUM":r<.55?"MAKAN":r<.75?"TIDUR":"SANTAI";}
 function setState(e,s){
@@ -133,6 +133,7 @@ function stepWalk(e,dt){
  if(d<=v){e.pos=[tgt[0],tgt[1]];e.path.shift();if(!e.path.length){
    if(e.next==="SANTAI"){e.st="SANTAI";e.tm=6+Math.random()*6}
    else{e.pos=null;e.seat=undefined;e.st="KERJA";e.tm=8+Math.random()*10}
+   if(e.lock&&e.want&&e.want!==e.st)goTo(e,e.want);
  }}else{e.pos[0]+=dx/d*v;e.pos[1]+=dy/d*v;}
 }
 function update(dt){
@@ -140,6 +141,7 @@ function update(dt){
  var working=0;
  emps.forEach(function(e){
   if(e.st==="JALAN"){stepWalk(e,dt);return}
+  if(e.lock){if(e.st==="KERJA")working++;return}
   e.tm-=dt;
   if(e.tm<=0){
    if(e.st==="KERJA")setState(e,pickBreak());
@@ -159,10 +161,10 @@ var lastHud=0;
 function fmtMoney(m){if(m>=1e6)return (m/1e6).toFixed(2).replace(".",",")+"M";return (m/1e3).toFixed(2).replace(".",",")+"K";}
 function hudCount(w){
  if(T-lastHud<.25)return;lastHud=T;
- var k=0,i=0,t=0;emps.forEach(function(e){if(e.st==="KERJA")k++;else if(e.st==="TIDUR")t++;else i++});
+ var k=0,i=0,t=0,n=0;emps.forEach(function(e){if(e.st==="OFF")return;n++;if(e.st==="KERJA")k++;else if(e.st==="TIDUR")t++;else i++});
  document.getElementById("money").textContent=fmtMoney(money);
- document.getElementById("barf").style.width=(k/8*100)+"%";
- document.getElementById("barl").textContent="Produktivitas "+k+"/8";
+ document.getElementById("barf").style.width=(n?k/n*100:0)+"%";
+ document.getElementById("barl").textContent="Produktivitas "+k+"/"+n;
  document.getElementById("sK").textContent=k;document.getElementById("sI").textContent=i;document.getElementById("sT").textContent=t;
  if(sel)showCard(sel,true);
 }
@@ -225,7 +227,7 @@ function drawBubble(px,py,icon){
 // desk group: chair, seated body, desk, props, overlay
 function arm(x1,y1,x2,y2,e){g.strokeStyle=e.suit;g.lineCap="round";g.lineWidth=3.6*S;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.lineCap="butt";}
 function drawDesk(e){
- var dx=e.dx,dy=e.dy,c=chairPos(e),seated=(e.st!=="JALAN"&&e.st!=="SANTAI"),t=T+e.phase,sleep=(e.st==="TIDUR");
+ var dx=e.dx,dy=e.dy,c=chairPos(e),seated=(e.st!=="JALAN"&&e.st!=="SANTAI"&&e.st!=="OFF"),t=T+e.phase,sleep=(e.st==="TIDUR");
  // chair: back rest on the far side, worker faces the desk (+y)
  box(c[0]-.05,c[1]-.05,0,.1,.1,.38,"#555");
  box(c[0]-.3,c[1]-.32,.38,.6,.6,.08,"#f08fa8");
@@ -260,7 +262,7 @@ function drawDesk(e){
   else if(e.st==="MAKAN"){var cy2=(Math.sin(t*2.2)+1)/2,sx=hx+6*S-cy2*2*S,sy=headY+12*S-cy2*7*S;arm(hx+5*S,hy-12*S,sx,sy+3*S,e);sandwich(sx,sy);hand(sx,sy+3*S,e);
    if(cy2>.9){g.fillStyle="#d9a066";for(var q=0;q<3;q++)g.fillRect(hx+(q*4-4)*S,headY+12*S+q*3*S,2*S,2*S);}}
  }
- if(seated){e.sx=hx;e.sy=headY;bubble(hx,headY-6*S,ICON[e.st]);}
+ if(seated){e.sx=hx;e.sy=headY;bubble(hx,headY-6*S,ICON[e.st]);}else if(e.st==="OFF"){e.sx=hx;e.sy=hy-20*S;}
 }
 function hand(x,y,e){g.fillStyle=e.skin;g.beginPath();g.arc(x,y,3*S,0,7);g.fill();}
 function mug(x,y,steam,t){
@@ -366,14 +368,57 @@ function tap(x,y){
  document.getElementById("panel").style.display="none";
  if(best)showCard(best);else{sel=null;document.getElementById("card").style.display="none";}
 }
-document.getElementById("cWork").onclick=function(){if(!sel)return;if(sel.st!=="KERJA"&&sel.st!=="JALAN")setState(sel,"KERJA");toast(sel.name+" balik kerja!");showCard(sel)};
-document.getElementById("cRest").onclick=function(){if(!sel)return;if(sel.st==="KERJA")setState(sel,pickBreak());toast(sel.name+" istirahat dulu");showCard(sel)};
+document.getElementById("cWork").onclick=function(){if(!sel)return;setStatus(sel.name,"kerja");toast(sel.name+" balik kerja!");showCard(sel)};
+document.getElementById("cRest").onclick=function(){if(!sel)return;setStatus(sel.name,"break");toast(sel.name+" istirahat dulu");showCard(sel)};
 document.getElementById("bGear").onclick=function(){var p=document.getElementById("panel");p.style.display=p.style.display==="block"?"none":"block"};
 document.getElementById("bPin").onclick=function(){fit();toast("Kamera di tengah lagi")};
 document.getElementById("bShop").onclick=function(){toast("Toko segera hadir")};
 function seg(id,cb){var el=document.getElementById(id);el.querySelectorAll("button").forEach(function(b){b.onclick=function(){el.querySelectorAll("button").forEach(function(x){x.classList.remove("on")});b.classList.add("on");cb(+b.dataset.v)}})}
 seg("spd",function(v){speed=v});
 seg("dn",function(v){night=!!v;document.querySelector('meta[name=theme-color]').content=night?"#1c2340":"#7cbf5a";});
+
+// ---- control: status from outside (API, postMessage, status file) ----
+var ALIAS={kerja:"KERJA",work:"KERJA",working:"KERJA",online:"KERJA",aktif:"KERJA",
+ break:"MINUM",istirahat:"MINUM",minum:"MINUM",ngopi:"MINUM",coffee:"MINUM",
+ makan:"MAKAN",lunch:"MAKAN",eat:"MAKAN",tidur:"TIDUR",sleep:"TIDUR",afk:"TIDUR",idle:"TIDUR",
+ santai:"SANTAI",sofa:"SANTAI",rest:"SANTAI",chill:"SANTAI",
+ off:"OFF",offline:"OFF",absent:"OFF",pulang:"OFF",cuti:"OFF",libur:"OFF",izin:"OFF",sakit:"OFF"};
+function norm(s){s=String(s==null?"":s).trim().toLowerCase();if(s==="auto"||s==="random"||s==="")return "AUTO";return ALIAS[s]||(LABEL[s.toUpperCase()]&&s.toUpperCase()!=="JALAN"?s.toUpperCase():null);}
+function find(who){if(typeof who==="number")return emps[who];var w=String(who).trim().toLowerCase();for(var i=0;i<emps.length;i++)if(emps[i].name.toLowerCase()===w)return emps[i];return null;}
+function goTo(e,s){
+ if(s===e.st)return;
+ if(e.st==="JALAN")return; // finishes walking, then stepWalk applies e.want
+ if(e.st==="SANTAI"){startWalkBack(e);return}
+ if(s==="SANTAI"){if(freeSeat()<0){e.st="MINUM";return}startWalkOut(e);return}
+ e.st=s;e.tm=9e9;
+}
+function emit(e){var d={kantor:"state",name:e.name,status:e.want||e.st,auto:!e.lock};try{if(parent!==window)parent.postMessage(d,"*")}catch(_){}try{dispatchEvent(new CustomEvent("kantor:state",{detail:d}))}catch(_){}}
+function setStatus(who,status){var e=find(who),s=norm(status);if(!e||!s)return false;
+ if(s==="AUTO"){e.lock=false;e.want=null;if(e.st==="OFF"){e.st="KERJA";}e.tm=2+Math.random()*4;emit(e);return true}
+ if(e.lock&&e.want===s)return true;e.lock=true;e.want=s;goTo(e,s);emit(e);return true;}
+function setAll(data){if(!data)return;
+ if(Array.isArray(data))data.forEach(function(r){if(Array.isArray(r))setStatus(r[0],r[1]);else if(r)setStatus(r.name!=null?r.name:r.nama,r.status!=null?r.status:r.state);});
+ else if(data.workers)setAll(data.workers);
+ else Object.keys(data).forEach(function(k){setStatus(k,data[k])});}
+function setNames(list){list=list.map(function(x){return String(x).trim()}).filter(Boolean).slice(0,emps.length);
+ emps.forEach(function(e,i){if(i<list.length){e.name=list[i];if(e.st==="OFF"&&!e.lock)e.st="KERJA";}else{e.name="-"+i;e.lock=true;e.want="OFF";if(e.st!=="JALAN"&&e.st!=="SANTAI")e.st="OFF";else goTo(e,"OFF");}});}
+function parseCSV(t){return t.split(/\r?\n/).map(function(l){return l.split(/[,;\t]/).map(function(c){return c.replace(/^"|"$/g,"").trim()})}).filter(function(r){return r[0]&&r[0].toLowerCase()!=="name"&&r[0].toLowerCase()!=="nama"});}
+function poll(url,sec){function go(){fetch(url+(url.indexOf("?")<0?"?":"&")+"_="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var d;try{d=JSON.parse(t)}catch(_){d=parseCSV(t)}setAll(d)}).catch(function(){});}go();setInterval(go,Math.max(5,sec)*1000);}
+window.Kantor={set:setStatus,setAll:setAll,names:setNames,
+ auto:function(who){return setStatus(who,"auto")},
+ night:function(v){night=!!v},speed:function(v){speed=+v||1},
+ workers:function(){return emps.filter(function(e){return e.name.charAt(0)!=="-"}).map(function(e){return {name:e.name,status:e.want||e.st,auto:!e.lock}})}};
+addEventListener("message",function(ev){var m=ev.data;if(!m||typeof m!=="object")return;
+ if(m.kantor==="set")setStatus(m.name,m.status);else if(m.kantor==="setAll")setAll(m.data);else if(m.kantor==="names")setNames(m.data);
+ else if(m.kantor==="night")night=!!m.value;else if(m.kantor==="speed")speed=+m.value||1;
+ else if(m.kantor==="get"&&ev.source)ev.source.postMessage({kantor:"workers",data:window.Kantor.workers()},"*");});
+(function(){
+ if(Q.get("names"))setNames(Q.get("names").split(","));
+ if(Q.get("mode")==="manual")emps.forEach(function(e){if(!e.lock){e.lock=true;e.want="KERJA";e.st="KERJA"}});
+ if(Q.get("night")==="1")night=true;
+ var st=Q.get("status");if(st)poll(st,+Q.get("poll")||30);
+ Q.forEach(function(v,k){if(k.indexOf("s.")===0)setStatus(k.slice(2),v);});
+})();
 resize();requestAnimationFrame(loop);
 })();
 </script>

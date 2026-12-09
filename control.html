@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kantor Gadut Control</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#fff8e6;color:#3b2a1a}
+iframe{width:100%;height:58vh;border:0;display:block;background:#cfe8b8}
+.list{padding:10px;display:grid;gap:8px}
+.w{background:#fff;border:2px solid #e8c983;border-radius:12px;padding:8px}
+.w b{display:block;margin-bottom:6px}
+.w .s{font-weight:400;font-size:12px;opacity:.7}
+.btns{display:flex;flex-wrap:wrap;gap:5px}
+button{border:2px solid #d9b46a;background:#fbe3a8;border-radius:9px;padding:6px 9px;font-weight:700;color:#3b2a1a}
+button.on{background:#38bdf8;border-color:#0e7fb0;color:#fff}
+</style></head><body>
+<iframe id="f" src="index.html?mode=manual"></iframe>
+<div class="list" id="list"></div>
+<script>
+var ST=[["kerja","Work"],["break","Coffee"],["makan","Eat"],["tidur","Sleep"],["santai","Sofa"],["off","Off"],["auto","Auto"]];
+var f=document.getElementById("f"),list=document.getElementById("list"),cur={};
+function send(m){f.contentWindow.postMessage(m,"*")}
+function render(ws){list.innerHTML="";ws.forEach(function(w){var d=document.createElement("div");d.className="w";
+ d.innerHTML="<b>"+w.name+" <span class=s>"+(w.auto?"auto":w.status.toLowerCase())+"</span></b>";var bx=document.createElement("div");bx.className="btns";
+ ST.forEach(function(s){var b=document.createElement("button");b.textContent=s[1];var key=w.auto?"auto":w.status.toLowerCase();
+  if((s[0]==="auto"&&w.auto)||(!w.auto&&({kerja:"kerja",minum:"break",makan:"makan",tidur:"tidur",santai:"santai",off:"off"})[key]===s[0]))b.className="on";
+  b.onclick=function(){send({kantor:"set",name:w.name,status:s[0]});setTimeout(function(){send({kantor:"get"})},80)};bx.appendChild(b)});
+ d.appendChild(bx);list.appendChild(d)})}
+addEventListener("message",function(e){if(e.data&&e.data.kantor==="workers")render(e.data.data)});
+f.onload=function(){setTimeout(function(){send({kantor:"get"})},300)};
+</script></body></html>

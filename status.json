@@ -1,0 +1,12 @@
+{
+  "workers": [
+    {"name": "Budi", "status": "kerja"},
+    {"name": "Sari", "status": "break"},
+    {"name": "Rina", "status": "kerja"},
+    {"name": "Andi", "status": "makan"},
+    {"name": "Dewi", "status": "kerja"},
+    {"name": "Joko", "status": "santai"},
+    {"name": "Maya", "status": "tidur"},
+    {"name": "Eko", "status": "off"}
+  ]
+}
